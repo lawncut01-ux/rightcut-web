@@ -431,10 +431,10 @@ const views={
       f:btn("Start my service","r-go"),
       on(){body.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{D.ret=true;go(b.dataset.edit,"back")});
         $("r-go").onclick=()=>{const b=$("r-go");b.disabled=true;b.innerHTML='<span class="spin" aria-hidden="true"></span>Sending...';
-          setTimeout(()=>{const n=D.firstName.trim();D=empty();D.step="done";D.doneName=n;render("fwd")},900)}}}},
-  done(){return{h:`<div class="donechk">${ck}</div><h1 style="margin-top:32px">Almost there${D.doneName?", "+esc(D.doneName):""}.</h1>
-    <p class="fsub" style="font-size:18px">This page is a preview and does not send sign-ups yet.</p>
-    <p class="fsub" style="margin-top:12px;font-size:18px">To get your price now, call or text <b style="color:var(--ink)">(407) 504-2899</b>.</p>`,
+          const p=plan();fetch("/api/lead",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:D.firstName.trim()+" "+D.lastName.trim(),phone:D.phone,email:D.email,address:addr(),plan:p.name+" - $"+p.price+"/visita",gate:D.gateCode,notes:D.notes})}).then(r=>{if(!r.ok)throw 0;const n=D.firstName.trim();D=empty();D.step="done";D.doneName=n;render("fwd")}).catch(()=>{b.disabled=false;b.textContent="Try again";alert("Sorry, something went wrong. Please call or text (407) 504-2899.")})}}}},
+  done(){return{h:`<div class="donechk">${ck}</div><h1 style="margin-top:32px">You're all set${D.doneName?", "+esc(D.doneName):""}.</h1>
+    <p class="fsub" style="font-size:18px">Thanks! We'll text you shortly to confirm your price and first visit.</p>
+    <p class="fsub" style="margin-top:12px;font-size:18px">Questions? Call or text <b style="color:var(--ink)">(407) 504-2899</b>.</p>`,
     f:`<button type="button" class="btn wide" style="background:var(--white);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)" id="x-home">Back to home</button>`,
     on(){$("x-home").onclick=close}}}
 };
