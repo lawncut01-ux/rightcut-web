@@ -85,7 +85,7 @@ section.block{padding-block:64px}
 .plan:hover{transform:translateY(-3px);box-shadow:0 18px 40px -22px rgba(0,0,0,.5)}
 .plan .top{background:#141414;color:var(--white);padding:20px 22px;position:relative;border-bottom:4px solid var(--leaf)}
 .plan.pop .top{background:var(--orange);border-bottom-color:#141414}
-.plan.pop .tag{background:#141414}
+.plan.pop .tag{background:#141414}.plan.green .top{background:linear-gradient(135deg,#2c8a10,#46b81c);border-bottom-color:#141414}
 .plan .name{font-family:var(--head);font-size:20px;font-weight:800}
 .tag{position:absolute;top:18px;right:18px;background:var(--orange);color:var(--white);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
 .plan .price{margin-top:10px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
@@ -360,7 +360,7 @@ const check='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const pin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>';
 const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
-$("planList").innerHTML=S.plans.map(p=>`<li><button class="plan${p.tag?" pop":""}" type="button" data-plan="${p.id}">
+$("planList").innerHTML=S.plans.map(p=>`<li><button class="plan${p.tag?" pop":""}${p.id==="monthly"?" green":""}" type="button" data-plan="${p.id}">
   <span class="top"><span class="name">${p.name}</span>${p.tag?`<span class="tag">${p.tag}</span>`:""}
   <span class="price"><span>From</span><b>${usd(p.price)}</b><span>per visit</span></span><span class="total">${usd(p.price*p.visits)} total every 4 weeks (${p.visits} ${p.visits>1?"visits":"visit"})</span></span>
   <span class="blurb">${p.blurb}</span><span class="choose"><span>Choose ${p.name.toLowerCase()}</span></span></button></li>`).join("");
