@@ -1,0 +1,6 @@
+{
+  "redirects": [
+    { "source": "/Camila", "destination": "/camila", "permanent": false },
+    { "source": "/CAMILA", "destination": "/camila", "permanent": false }
+  ]
+}

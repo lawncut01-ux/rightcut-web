@@ -1,0 +1,86 @@
+// Shared helpers for the /camila invoice texting portal (files starting with _ are not deployed as routes).
+// Vercel env vars needed: QB_CLIENT_ID, QB_CLIENT_SECRET, QB_REDIRECT_URI, PORTAL_PIN, SESSION_SECRET, optional QB_ENV=sandbox.
+import crypto from "node:crypto";
+
+const KEY = () => crypto.createHash("sha256").update(String(process.env.SESSION_SECRET || "")).digest();
+
+export function seal(obj) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv("aes-256-gcm", KEY(), iv);
+  const data = Buffer.concat([c.update(JSON.stringify(obj), "utf8"), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), data]).toString("base64url");
+}
+
+export function unseal(str) {
+  try {
+    const b = Buffer.from(String(str || ""), "base64url");
+    const d = crypto.createDecipheriv("aes-256-gcm", KEY(), b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8"));
+  } catch { return null; }
+}
+
+export function cookies(req) {
+  const out = {};
+  String(req.headers.cookie || "").split(";").forEach((p) => {
+    const i = p.indexOf("=");
+    if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+  });
+  return out;
+}
+
+export function cookie(name, value, maxAgeSec) {
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSec}`;
+}
+
+export function configured() {
+  return !!(process.env.SESSION_SECRET && process.env.PORTAL_PIN);
+}
+
+export function loggedIn(req) {
+  if (!configured()) return false;
+  const s = unseal(cookies(req).rc_auth);
+  return !!(s && s.ok && s.exp > Date.now());
+}
+
+const SANDBOX = () => process.env.QB_ENV === "sandbox";
+export const apiBase = () => (SANDBOX() ? "https://sandbox-quickbooks.api.intuit.com" : "https://quickbooks.api.intuit.com");
+const TOKEN_URL = "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer";
+
+async function tokenCall(params) {
+  const basic = Buffer.from(`${process.env.QB_CLIENT_ID}:${process.env.QB_CLIENT_SECRET}`).toString("base64");
+  const r = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { Authorization: `Basic ${basic}`, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(params).toString(),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.error || `token ${r.status}`);
+  return j;
+}
+
+export async function exchangeCode(code) {
+  return tokenCall({ grant_type: "authorization_code", code, redirect_uri: process.env.QB_REDIRECT_URI });
+}
+
+// Returns a fresh QuickBooks session {at, rt, realm, exp} and sets the updated cookie on res.
+export async function qbSession(req, res) {
+  const s = unseal(cookies(req).rc_qb);
+  if (!s || !s.rt || !s.realm) return null;
+  if (s.at && s.exp > Date.now() + 60000) return s;
+  const t = await tokenCall({ grant_type: "refresh_token", refresh_token: s.rt });
+  const next = { at: t.access_token, rt: t.refresh_token || s.rt, realm: s.realm, exp: Date.now() + (t.expires_in || 3600) * 1000 };
+  res.setHeader("Set-Cookie", cookie("rc_qb", seal(next), 60 * 60 * 24 * 100));
+  return next;
+}
+
+export async function qbGet(s, path) {
+  const r = await fetch(`${apiBase()}/v3/company/${s.realm}${path}`, {
+    headers: { Authorization: `Bearer ${s.at}`, Accept: "application/json" },
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.Fault && j.Fault.Error && j.Fault.Error[0] && (j.Fault.Error[0].Detail || j.Fault.Error[0].Message)) || `QuickBooks ${r.status}`);
+  return j;
+}
+
+export const qbQuery = (s, q) => qbGet(s, `/query?minorversion=75&query=${encodeURIComponent(q)}`);

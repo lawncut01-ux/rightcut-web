@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RC Invoices">
+<link rel="apple-touch-icon" href="/020B38AA-92AA-4E6B-9EAB-3A95CEE02C03.png">
+<title>Right Cut – Invoice Texting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@1,800;1,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F5F7F2;font-family:Inter,system-ui,sans-serif;color:#141414;-webkit-font-smoothing:antialiased}
+.wrap{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{background:#fff;padding:14px 16px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+header img{width:240px;max-width:70%;height:auto;display:block}
+.hrow{width:100%;display:flex;align-items:center;justify-content:space-between;padding:0 2px 12px}
+.title{font-family:Barlow,Inter,sans-serif;font-style:italic;font-weight:900;font-size:22px}
+.title span{color:#C8141A}
+.stripe{width:calc(100% + 32px);height:6px;background:linear-gradient(90deg,#C8141A 0 50%,#4CB81A 50% 100%)}
+main{padding:16px;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 6px rgba(20,20,20,.07)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.qb{width:36px;height:36px;border-radius:50%;background:#2CA01C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0}
+.muted{font-size:12px;color:#5A5F58}
+.ok{font-size:12px;color:#2F6E12;font-weight:600}
+.bad{font-size:12px;color:#B3121A;font-weight:600}
+button,.btn{height:44px;padding:0 16px;border-radius:999px;border:0;font:700 14px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.dark{background:#141414;color:#fff}
+.red{background:#C8141A;color:#fff}
+.ghost{background:#fff;color:#141414;border:1.5px solid #D9DED5}
+button:disabled{opacity:.55}
+label{font-weight:700;font-size:14px}
+textarea,input{width:100%;border:1.5px solid #D9DED5;border-radius:14px;padding:10px 12px;font:400 16px/1.45 Inter,system-ui,sans-serif;color:#141414;background:#fff}
+textarea{height:130px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid #4CB81A;outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:32px;padding:0 12px;font-size:13px;font-weight:600;background:#EAF6E2;color:#2F6E12;border-radius:999px}
+.preview{background:#F5F7F2;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.preview b{font-size:11px;color:#5A5F58;letter-spacing:.5px}
+.preview div{font-size:13px;line-height:1.45;white-space:pre-line;word-break:break-word}
+h2{margin:0;font-family:Barlow,Inter,sans-serif;font-style:italic;font-weight:800;font-size:20px}
+.inv{background:#fff;border-radius:16px;padding:12px 12px 12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 2px 6px rgba(20,20,20,.07)}
+.av{width:40px;height:40px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.name{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amt{font-size:13px;font-weight:700}
+.warn{font-size:11px;color:#9A5B00;font-weight:600}
+.sent{background:#EAF6E2;color:#2F6E12}
+.center{display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 16px;text-align:center}
+.hide{display:none!important}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#141414;color:#fff;padding:12px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:9}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<img src="/020B38AA-92AA-4E6B-9EAB-3A95CEE02C03.png" alt="Right Cut Lawn Care">
+<div class="hrow">
+<span class="title">Invoice <span>Texting</span></span>
+<button id="logout" class="ghost hide" style="height:36px;font-size:12px">Log out</button>
+</div>
+<div class="stripe"></div>
+</header>
+
+<main>
+<!-- Login -->
+<section id="login" class="card hide">
+<label for="pin">Enter your PIN</label>
+<input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN">
+<button id="pinBtn" class="red">Enter</button>
+<span id="pinMsg" class="bad"></span>
+</section>
+
+<section id="notSetup" class="card hide">
+<b>Portal is almost ready.</b>
+<span class="muted">The QuickBooks keys and PIN still need to be added to the website settings.</span>
+</section>
+
+<!-- App -->
+<div id="app" class="hide" style="display:flex;flex-direction:column;gap:14px">
+<section class="card">
+<div class="row">
+<div style="display:flex;align-items:center;gap:10px">
+<div class="qb">qb</div>
+<div style="display:flex;flex-direction:column">
+<span style="font-weight:700;font-size:14px">QuickBooks Online</span>
+<span id="qbState" class="muted">Not connected</span>
+</div>
+</div>
+<a id="connectBtn" class="btn red hide" href="/api/qb-connect">Connect</a>
+<button id="syncBtn" class="dark hide">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7BDB45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg>
+Sync</button>
+</div>
+<span id="syncInfo" class="muted"></span>
+</section>
+
+<section class="card">
+<label for="tpl">Message template</label>
+<textarea id="tpl"></textarea>
+<div class="chips">
+<button class="chip" data-tag="{name}">{name}</button>
+<button class="chip" data-tag="{amount}">{amount}</button>
+<button class="chip" data-tag="{due}">{due}</button>
+<button class="chip" data-tag="{invoice}">{invoice}</button>
+<button class="chip" data-tag="{link}">{link}</button>
+</div>
+<div class="preview"><b id="pvName">PREVIEW</b><div id="pv"></div></div>
+<button id="saveTpl" class="red">Save template</button>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:10px">
+<div class="row" style="padding:0 4px;align-items:baseline">
+<h2>Unpaid invoices</h2>
+<span id="count" class="muted"></span>
+</div>
+<div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+</div>
+</main>
+</div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var DEFAULT_TPL = "Hello {name}, good afternoon. I hope you're doing well. Here's your Right Cut Lawn Care invoice for {amount}, due {due}: {link}\nThank you for your business!";
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var invoices = [];
+  var sent = store.get("rc_sent", {});
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  function toast(t) { var el = $("toast"); el.textContent = t; el.classList.remove("hide"); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.add("hide"); }, 2600); }
+  function show(id, on) { $(id).classList.toggle("hide", !on); }
+  function money(n) { return "$" + Number(n || 0).toFixed(2); }
+  function niceDate(d) { if (!d) return ""; var p = d.split("-"); var m = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1] - 1]; return m + " " + (+p[2]); }
+  function e164(p) { var d = String(p || "").replace(/\D/g, ""); if (d.length === 10) d = "1" + d; return d.length === 11 ? "+" + d : ""; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function fill(t, v) {
+    return t.split("{name}").join(v.first || "there").split("{amount}").join(money(v.balance))
+      .split("{due}").join(niceDate(v.due)).split("{invoice}").join(v.num || "")
+      .split("{link}").join(v.link || "");
+  }
+  var sample = { first: "Maria", balance: 119.96, due: "2026-12-05", num: "1042", link: "https://connect.intuit.com/…" };
+
+  function renderPreview() {
+    var v = invoices[0] || sample;
+    $("pvName").textContent = "PREVIEW · " + (invoices[0] ? invoices[0].customer : "Sample");
+    $("pv").textContent = fill($("tpl").value, v);
+  }
+
+  function smsHref(v) {
+    var body = encodeURIComponent(fill($("tpl").value, v));
+    var to = e164(v.phone);
+    return "sms:" + to + (isIOS ? "&" : "?") + "body=" + body;
+  }
+
+  function renderList() {
+    var box = $("list");
+    var n = 0;
+    box.innerHTML = invoices.map(function (v, i) {
+      var was = sent[v.id];
+      if (was) n++;
+      var color = v.overdue ? "#B3121A" : "#141414";
+      var av = i % 2 ? "background:#FDE7E7;color:#A3121A" : "background:#EAF6E2;color:#2F6E12";
+      var noPhone = !e164(v.phone);
+      var notes = [];
+      if (noPhone) notes.push("No phone in QuickBooks");
+      if (!v.link) notes.push("No online link — send it once in QuickBooks");
+      var btn = noPhone
+        ? '<button class="ghost" disabled>No phone</button>'
+        : '<a class="btn ' + (was ? "sent" : "red") + '" data-i="' + i + '" href="' + esc(smsHref(v)) + '">' + (was ? "Sent ✓" : "Send") + "</a>";
+      return '<div class="inv"><div style="display:flex;align-items:center;gap:10px;min-width:0">' +
+        '<div class="av" style="' + av + '">' + esc((v.first || v.customer || "?").charAt(0).toUpperCase()) + "</div>" +
+        '<div class="info"><span class="name">' + esc(v.customer) + '</span>' +
+        '<span class="muted">#' + esc(v.num) + (v.phone ? " · " + esc(v.phone) : "") + "</span>" +
+        '<span class="amt" style="color:' + color + '">' + money(v.balance) + " · " + (v.overdue ? "Overdue" : "Due " + niceDate(v.due)) + "</span>" +
+        (notes.length ? '<span class="warn">' + esc(notes.join(" · ")) + "</span>" : "") +
+        (was ? '<span class="muted">Sent ' + esc(was) + "</span>" : "") +
+        "</div></div>" + btn + "</div>";
+    }).join("") || '<div class="card center"><span class="muted">No unpaid invoices. All caught up!</span></div>';
+    $("count").textContent = invoices.length ? n + " of " + invoices.length + " sent" : "";
+  }
+
+  $("list").addEventListener("click", function (e) {
+    var a = e.target.closest("a[data-i]");
+    if (!a) return;
+    var v = invoices[+a.getAttribute("data-i")];
+    a.setAttribute("href", smsHref(v));
+    var d = new Date();
+    sent[v.id] = (d.getMonth() + 1) + "/" + d.getDate() + " " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    store.set("rc_sent", sent);
+    setTimeout(renderList, 400);
+  });
+
+  $("tpl").value = store.get("rc_tpl", DEFAULT_TPL);
+  $("tpl").addEventListener("input", function () { renderPreview(); renderList(); });
+  $("saveTpl").addEventListener("click", function () { store.set("rc_tpl", $("tpl").value); toast("Template saved"); });
+  document.querySelectorAll(".chip").forEach(function (c) {
+    c.addEventListener("click", function () {
+      var t = $("tpl"), tag = c.getAttribute("data-tag"), s = t.selectionStart, en = t.selectionEnd;
+      t.value = t.value.slice(0, s) + tag + t.value.slice(en);
+      t.focus(); t.selectionStart = t.selectionEnd = s + tag.length;
+      renderPreview(); renderList();
+    });
+  });
+
+  function sync() {
+    var b = $("syncBtn"); b.disabled = true; $("syncInfo").textContent = "Syncing…";
+    fetch("/api/qb-invoices", { credentials: "same-origin" }).then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (x) {
+        b.disabled = false;
+        if (x.s === 401) return boot();
+        if (x.s === 409) return qbUi(false);
+        if (!x.j.ok) { $("syncInfo").textContent = "Sync error: " + (x.j.error || "try again"); return; }
+        invoices = x.j.invoices || [];
+        var t = new Date(x.j.syncedAt);
+        $("syncInfo").textContent = "Last sync: " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " · " + invoices.length + " unpaid invoices";
+        renderPreview(); renderList();
+      })
+      .catch(function () { b.disabled = false; $("syncInfo").textContent = "No connection. Try again."; });
+  }
+
+  function qbUi(connected) {
+    show("connectBtn", !connected); show("syncBtn", connected);
+    $("qbState").textContent = connected ? "● Connected" : "Not connected";
+    $("qbState").className = connected ? "ok" : "muted";
+    if (connected) sync(); else { invoices = []; renderList(); $("syncInfo").textContent = "Tap Connect and sign in to QuickBooks."; renderPreview(); }
+  }
+
+  function boot() {
+    fetch("/api/qb-login", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (s) {
+      show("notSetup", !s.configured);
+      show("login", s.configured && !s.loggedIn);
+      show("app", s.loggedIn); show("logout", s.loggedIn);
+      if (s.loggedIn) qbUi(s.qbConnected);
+      var q = new URLSearchParams(location.search).get("qb");
+      if (q === "connected") toast("QuickBooks connected");
+      if (q === "error") toast("QuickBooks didn't connect. Try again.");
+      if (q) history.replaceState(null, "", location.pathname);
+    }).catch(function () { toast("No connection"); });
+  }
+
+  function login() {
+    $("pinBtn").disabled = true; $("pinMsg").textContent = "";
+    fetch("/api/qb-login", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: $("pin").value }) })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        $("pinBtn").disabled = false;
+        if (j.ok) { $("pin").value = ""; boot(); } else $("pinMsg").textContent = j.error || "Try again";
+      }).catch(function () { $("pinBtn").disabled = false; $("pinMsg").textContent = "No connection"; });
+  }
+  $("pinBtn").addEventListener("click", login);
+  $("pin").addEventListener("keydown", function (e) { if (e.key === "Enter") login(); });
+  $("syncBtn").addEventListener("click", sync);
+  $("logout").addEventListener("click", function () {
+    if (!confirm("Log out and disconnect QuickBooks on this phone?")) return;
+    fetch("/api/qb-login", { method: "DELETE", credentials: "same-origin" }).then(boot);
+  });
+
+  renderPreview();
+  boot();
+})();
+</script>
+</body>
+</html>
