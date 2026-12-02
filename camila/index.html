@@ -217,7 +217,7 @@ Sync</button>
     fetch("/api/qb-invoices", { credentials: "same-origin" }).then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
       .then(function (x) {
         b.disabled = false;
-        if (x.s === 409 || x.s === 503) return boot();
+        if (x.s === 409 || x.s === 503) { if (x.j && x.j.error === "reconnect") toast("Please sign in to QuickBooks again"); return boot(); }
         if (!x.j.ok) { $("syncInfo").textContent = "Sync error: " + (x.j.error || "try again"); return; }
         invoices = x.j.invoices || [];
         var t = new Date(x.j.syncedAt);

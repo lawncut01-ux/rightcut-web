@@ -1,5 +1,5 @@
 // Returns unpaid QuickBooks invoices with the customer's first name, phone and the invoice's online link.
-import { configured, qbSession, qbQuery, qbGet } from "./_qb.js";
+import { configured, qbSession, qbQuery, qbGet, AuthError, cookie } from "./_qb.js";
 
 const firstName = (c) => (c.GivenName || String(c.DisplayName || "").split(/\s+/)[0] || "").trim();
 const phoneOf = (c) => (c.Mobile && c.Mobile.FreeFormNumber) || (c.PrimaryPhone && c.PrimaryPhone.FreeFormNumber) || "";
@@ -49,6 +49,11 @@ export default async function handler(req, res) {
     });
     return res.status(200).json({ ok: true, invoices, syncedAt: new Date().toISOString() });
   } catch (e) {
+    if (e instanceof AuthError) {
+      // Token expired or access revoked: clear it so the page asks to sign in with QuickBooks again.
+      res.setHeader("Set-Cookie", cookie("rc_qb", "", 0));
+      return res.status(409).json({ ok: false, error: "reconnect" });
+    }
     return res.status(502).json({ ok: false, error: String(e.message || e) });
   }
 }

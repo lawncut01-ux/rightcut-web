@@ -52,18 +52,44 @@ export function qbConnected(req) {
 
 const SANDBOX = () => process.env.QB_ENV === "sandbox";
 export const apiBase = () => (SANDBOX() ? "https://sandbox-quickbooks.api.intuit.com" : "https://quickbooks.api.intuit.com");
-const TOKEN_URL = "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer";
+// OAuth endpoints come from Intuit's discovery document, with known defaults as a fallback.
+const DISCOVERY = () => (SANDBOX()
+  ? "https://developer.api.intuit.com/.well-known/openid_sandbox_configuration"
+  : "https://developer.api.intuit.com/.well-known/openid_configuration");
+let endpoints = null;
+export async function oauthEndpoints() {
+  if (endpoints && endpoints.at > Date.now() - 864e5) return endpoints;
+  const fallback = { auth: "https://appcenter.intuit.com/connect/oauth2", token: "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer" };
+  try {
+    const r = await fetch(DISCOVERY(), { headers: { Accept: "application/json" } });
+    const j = await r.json();
+    endpoints = { auth: j.authorization_endpoint || fallback.auth, token: j.token_endpoint || fallback.token, at: Date.now() };
+  } catch { endpoints = { ...fallback, at: Date.now() - 864e5 + 3e5 }; }
+  return endpoints;
+}
+
+export class AuthError extends Error {}
 
 async function tokenCall(params) {
   const basic = Buffer.from(`${process.env.QB_CLIENT_ID}:${process.env.QB_CLIENT_SECRET}`).toString("base64");
-  const r = await fetch(TOKEN_URL, {
-    method: "POST",
-    headers: { Authorization: `Basic ${basic}`, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams(params).toString(),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error_description || j.error || `token ${r.status}`);
-  return j;
+  const { token } = await oauthEndpoints();
+  let last;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let r;
+    try {
+      r = await fetch(token, {
+        method: "POST",
+        headers: { Authorization: `Basic ${basic}`, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(params).toString(),
+      });
+    } catch (e) { last = e; continue; } // network error: retry once
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) return j;
+    if (r.status >= 500) { last = new Error(`token ${r.status}`); continue; } // server error: retry once
+    // invalid_grant (expired/revoked refresh token) and other 4xx: the user must reconnect
+    throw new AuthError(j.error_description || j.error || `token ${r.status}`);
+  }
+  throw last || new Error("token request failed");
 }
 
 export async function exchangeCode(code, redirect_uri) {
@@ -86,6 +112,7 @@ export async function qbGet(s, path) {
     headers: { Authorization: `Bearer ${s.at}`, Accept: "application/json" },
   });
   const j = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new AuthError("QuickBooks authorization expired");
   if (!r.ok) throw new Error((j.Fault && j.Fault.Error && j.Fault.Error[0] && (j.Fault.Error[0].Detail || j.Fault.Error[0].Message)) || `QuickBooks ${r.status}`);
   return j;
 }
