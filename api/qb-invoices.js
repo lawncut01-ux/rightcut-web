@@ -1,5 +1,5 @@
 // Returns unpaid QuickBooks invoices with the customer's first name, phone and the invoice's online link.
-import { loggedIn, qbSession, qbQuery, qbGet } from "./_qb.js";
+import { configured, qbSession, qbQuery, qbGet } from "./_qb.js";
 
 const firstName = (c) => (c.GivenName || String(c.DisplayName || "").split(/\s+/)[0] || "").trim();
 const phoneOf = (c) => (c.Mobile && c.Mobile.FreeFormNumber) || (c.PrimaryPhone && c.PrimaryPhone.FreeFormNumber) || "";
@@ -15,7 +15,7 @@ async function mapLimit(items, n, fn) {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  if (!loggedIn(req)) return res.status(401).json({ ok: false, error: "login" });
+  if (!configured()) return res.status(503).json({ ok: false, error: "setup" });
   try {
     const s = await qbSession(req, res);
     if (!s) return res.status(409).json({ ok: false, error: "connect" });

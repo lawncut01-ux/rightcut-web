@@ -1,8 +1,9 @@
 // Shared helpers for the /camila invoice texting portal (files starting with _ are not deployed as routes).
-// Vercel env vars needed: QB_CLIENT_ID, QB_CLIENT_SECRET, QB_REDIRECT_URI, PORTAL_PIN, SESSION_SECRET, optional QB_ENV=sandbox.
+// Vercel env vars needed: QB_CLIENT_ID, QB_CLIENT_SECRET. Optional: QB_REDIRECT_URI, SESSION_SECRET, QB_ENV=sandbox.
+// Signing in with QuickBooks is the login: no QuickBooks session cookie = no access.
 import crypto from "node:crypto";
 
-const KEY = () => crypto.createHash("sha256").update(String(process.env.SESSION_SECRET || "")).digest();
+const KEY = () => crypto.createHash("sha256").update("rc-portal:" + String(process.env.SESSION_SECRET || process.env.QB_CLIENT_SECRET || "")).digest();
 
 export function seal(obj) {
   const iv = crypto.randomBytes(12);
@@ -34,13 +35,19 @@ export function cookie(name, value, maxAgeSec) {
 }
 
 export function configured() {
-  return !!(process.env.SESSION_SECRET && process.env.PORTAL_PIN);
+  return !!(process.env.QB_CLIENT_ID && process.env.QB_CLIENT_SECRET);
 }
 
-export function loggedIn(req) {
+export function redirectUri(req) {
+  if (process.env.QB_REDIRECT_URI) return process.env.QB_REDIRECT_URI;
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "rightcutlawncare.com").split(",")[0].trim();
+  return `https://${host}/api/qb-callback`;
+}
+
+export function qbConnected(req) {
   if (!configured()) return false;
-  const s = unseal(cookies(req).rc_auth);
-  return !!(s && s.ok && s.exp > Date.now());
+  const s = unseal(cookies(req).rc_qb);
+  return !!(s && s.rt && s.realm);
 }
 
 const SANDBOX = () => process.env.QB_ENV === "sandbox";
@@ -59,8 +66,8 @@ async function tokenCall(params) {
   return j;
 }
 
-export async function exchangeCode(code) {
-  return tokenCall({ grant_type: "authorization_code", code, redirect_uri: process.env.QB_REDIRECT_URI });
+export async function exchangeCode(code, redirect_uri) {
+  return tokenCall({ grant_type: "authorization_code", code, redirect_uri });
 }
 
 // Returns a fresh QuickBooks session {at, rt, realm, exp} and sets the updated cookie on res.
