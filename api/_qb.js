@@ -85,6 +85,7 @@ async function tokenCall(params) {
     } catch (e) { last = e; continue; } // network error: retry once
     const j = await r.json().catch(() => ({}));
     if (r.ok) return j;
+    console.error("QBO token error", JSON.stringify({ status: r.status, intuit_tid: r.headers && r.headers.get ? r.headers.get("intuit_tid") : null, error: j.error || null }));
     if (r.status >= 500) { last = new Error(`token ${r.status}`); continue; } // server error: retry once
     // invalid_grant (expired/revoked refresh token) and other 4xx: the user must reconnect
     throw new AuthError(j.error_description || j.error || `token ${r.status}`);
@@ -112,6 +113,11 @@ export async function qbGet(s, path) {
     headers: { Authorization: `Bearer ${s.at}`, Accept: "application/json" },
   });
   const j = await r.json().catch(() => ({}));
+  const tid = r.headers && r.headers.get ? r.headers.get("intuit_tid") : null;
+  if (!r.ok) {
+    // Logged to Vercel function logs for troubleshooting with Intuit support (intuit_tid identifies the request).
+    console.error("QBO API error", JSON.stringify({ status: r.status, intuit_tid: tid, path: path.split("?")[0], fault: j.Fault || null }));
+  }
   if (r.status === 401) throw new AuthError("QuickBooks authorization expired");
   if (!r.ok) throw new Error((j.Fault && j.Fault.Error && j.Fault.Error[0] && (j.Fault.Error[0].Detail || j.Fault.Error[0].Message)) || `QuickBooks ${r.status}`);
   return j;
